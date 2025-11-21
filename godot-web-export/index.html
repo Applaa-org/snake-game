@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>snakegame2 - Vector Worm Arcade</title>
+    <meta charset="UTF-8">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 100%);
+            font-family: 'Courier New', monospace;
+            color: #00ff00;
+            overflow: hidden;
+        }
+        #gameContainer {
+            text-align: center;
+            padding: 20px;
+            position: relative;
+        }
+        #gameCanvas {
+            border: 3px solid #00ff00;
+            border-radius: 4px;
+            background: #000000;
+            box-shadow: 0 0 30px rgba(0, 255, 0, 0.5);
+            display: block;
+            margin: 20px auto;
+            image-rendering: pixelated;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: crisp-edges;
+        }
+        h1 {
+            color: #00ff00;
+            margin-bottom: 10px;
+            font-size: 32px;
+            text-shadow: 0 0 10px rgba(0, 255, 0, 0.8);
+            letter-spacing: 2px;
+        }
+        .info {
+            color: #00cc00;
+            font-size: 14px;
+            margin-bottom: 20px;
+            opacity: 0.8;
+        }
+        .controls {
+            margin-top: 15px;
+            color: #00cc00;
+            font-size: 12px;
+            opacity: 0.7;
+        }
+        .score {
+            color: #00ff00;
+            font-size: 20px;
+            font-weight: bold;
+            margin-top: 10px;
+            text-shadow: 0 0 5px rgba(0, 255, 0, 0.8);
+        }
+        .start-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+        .start-button {
+            background: #00ff00;
+            color: #000000;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+            font-family: 'Courier New', monospace;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: all 0.3s;
+        }
+        .start-button:hover {
+            background: #00cc00;
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.8);
+        }
+        .game-over-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+        .game-over-text {
+            color: #ff0000;
+            font-size: 36px;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(255, 0, 0, 0.8);
+            margin-bottom: 20px;
+        }
+        .win-text {
+            color: #00ff00;
+            font-size: 36px;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(0, 255, 0, 0.8);
+            margin-bottom: 20px;
+        }
+        .restart-button {
+            background: #00ff00;
+            color: #000000;
+            border: none;
+            padding: 12px 25px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+            font-family: 'Courier New', monospace;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <h1>🐍 SNAKEGAME2</h1>
+        <div class="info">Vector Worm Arcade Shooter - Nokia 3310 Style</div>
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        <div class="score">SCORE: <span id="score">0</span></div>
+        <div class="controls">
+            ARROW KEYS or WASD to move | SPACE to shoot
+        </div>
+        
+        <div id="startScreen" class="start-screen">
+            <h2 style="color: #00ff00; margin-bottom: 20px;">VECTOR WORM</h2>
+            <p style="color: #00cc00; margin-bottom: 10px;">Destroy the segmented worm!</p>
+            <p style="color: #00cc00; margin-bottom: 20px; font-size: 12px;">Use ARROW KEYS or WASD to move • SPACE to shoot</p>
+            <button class="start-button" onclick="startGame()">START GAME</button>
+        </div>
+        
+        <div id="gameOverScreen" class="game-over-screen">
+            <div id="gameOverText" class="game-over-text"></div>
+            <div style="color: #00ff00; font-size: 20px; margin-bottom: 20px;">Final Score: <span id="finalScore">0</span></div>
+            <button class="restart-button" onclick="restartGame()">PLAY AGAIN</button>
+        </div>
+    </div>
+    
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const startScreen = document.getElementById('startScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const gameOverText = document.getElementById('gameOverText');
+        const finalScoreElement = document.getElementById('finalScore');
+        
+        // Game state
+        let gameRunning = false;
+        let score = 0;
+        const canvasWidth = 800;
+        const canvasHeight = 600;
+        
+        // Player (triangle)
+        let player = {
+            x: 400,
+            y: 500,
+            size: 20,
+            speed: 5,
+            color: '#00ff00'
+        };
+        
+        // Worm segments
+        let worm = {
+            segments: [],
+            speed: 2,
+            segmentSize: 15,
+            direction: { x: 1, y: 0 },
+            moveTimer: 0
+        };
+        
+        // Mushrooms (obstacles)
+        let mushrooms = [];
+        
+        // Bullets
+        let bullets = [];
+        
+        // Input handling
+        let keys = {};
+        let lastShot = 0;
+        
+        document.addEventListener('keydown', (e) => {
+            keys[e.key.toLowerCase()] = true;
+            e.preventDefault();
+        });
+        
+        document.addEventListener('keyup', (e) => {
+            keys[e.key.toLowerCase()] = false;
+            e.preventDefault();
+        });
+        
+        function initGame() {
+            // Initialize worm with segments
+            worm.segments = [];
+            for (let i = 0; i < 12; i++) {
+                worm.segments.push({
+                    x: 100 - i * 20,
+                    y: 100,
+                    health: 1
+                });
+            }
+            
+            // Initialize mushrooms
+            mushrooms = [];
+            for (let i = 0; i < 20; i++) {
+                mushrooms.push({
+                    x: Math.random() * (canvasWidth - 100) + 50,
+                    y: Math.random() * (canvasHeight - 300) + 50,
+                    size: 12,
+                    health: 4,
+                    maxHealth: 4
+                });
+            }
+            
+            // Reset player
+            player.x = 400;
+            player.y = 500;
+            
+            // Reset bullets
+            bullets = [];
+            
+            // Reset score
+            score = 0;
+            updateScore();
+        }
+        
+        function startGame() {
+            startScreen.style.display = 'none';
+            gameOverScreen.style.display = 'none';
+            gameRunning = true;
+            initGame();
+            gameLoop();
+        }
+        
+        function restartGame() {
+            startGame();
+        }
+        
+        function updateScore() {
+            scoreElement.textContent = score;
+        }
+        
+        function drawTriangle(x, y, size, color) {
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(x, y - size);
+            ctx.lineTo(x - size, y + size);
+            ctx.lineTo(x + size, y + size);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Add glow effect
+            ctx.shadowColor = color;
+            ctx.shadowBlur = 10;
+            ctx.fill();
+            ctx.shadowBlur = 0;
+        }
+        
+        function drawWormSegment(x, y, size, isHead) {
+            ctx.fillStyle = isHead ? '#ff0000' : '#ff6600';
+            ctx.fillRect(x - size/2, y - size/2, size, size);
+            
+            // Add pixelated border
+            ctx.strokeStyle = isHead ? '#ff6666' : '#ffaa66';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x - size/2, y - size/2, size, size);
+        }
+        
+        function drawMushroom(x, y, size, health, maxHealth) {
+            // Color based on health
+            const healthRatio = health / maxHealth;
+            const green = Math.floor(255 * healthRatio);
+            ctx.fillStyle = `rgb(0, ${green}, 0)`;
+            
+            // Draw mushroom shape (simplified)
+            ctx.fillRect(x - size/2, y - size/3, size, size * 0.7);
+            ctx.fillRect(x - size/3, y - size/2, size * 0.66, size * 0.3);
+            
+            // Add pixelated details
+            ctx.fillStyle = `rgba(0, 255, 0, ${0.3 * healthRatio})`;
+            ctx.fillRect(x - size/4, y - size/4, size/2, size/2);
+        }
+        
+        function drawBullet(x, y) {
+            ctx.fillStyle = '#ffff00';
+            ctx.fillRect(x - 2, y - 5, 4, 10);
+            
+            // Add glow
+            ctx.shadowColor = '#ffff00';
+            ctx.shadowBlur = 5;
+            ctx.fillRect(x - 2, y - 5, 4, 10);
+            ctx.shadowBlur = 0;
+        }
+        
+        function updatePlayer() {
+            // Handle movement
+            if (keys['arrowleft'] || keys['a']) {
+                player.x -= player.speed;
+            }
+            if (keys['arrowright'] || keys['d']) {
+                player.x += player.speed;
+            }
+            if (keys['arrowup'] || keys['w']) {
+                player.y -= player.speed;
+            }
+            if (keys['arrowdown'] || keys['s']) {
+                player.y += player.speed;
+            }
+            
+            // Constrain to screen
+            player.x = Math.max(player.size, Math.min(canvasWidth - player.size, player.x));
+            player.y = Math.max(player.size, Math.min(canvasHeight - player.size, player.y));
+            
+            // Handle shooting
+            if (keys[' ']) {
+                const now = Date.now();
+                if (now - lastShot > 200) {
+                    bullets.push({
+                        x: player.x,
+                        y: player.y - player.size,
+                        speed: 8
+                    });
+                    lastShot = now;
+                }
+            }
+        }
+        
+        function updateWorm() {
+            if (worm.segments.length === 0) return;
+            
+            // Move head
+            const head = worm.segments[0];
+            worm.moveTimer++;
+            
+            if (worm.moveTimer > 30) { // Move every 30 frames
+                worm.moveTimer = 0;
+                
+                // Simple movement pattern
+                if (head.x >= canvasWidth - 50) {
+                    worm.direction = { x: 0, y: 1 };
+                } else if (head.x <= 50 && worm.direction.x === -1) {
+                    worm.direction = { x: 0, y: 1 };
+                } else if (head.y >= canvasHeight - 100) {
+                    worm.direction = { x: head.x > canvasWidth / 2 ? -1 : 1, y: 0 };
+                } else if (worm.direction.y === 1) {
+                    worm.direction = { x: head.x > canvasWidth / 2 ? -1 : 1, y: 0 };
+                }
+                
+                head.x += worm.direction.x * worm.speed * 10;
+                head.y += worm.direction.y * worm.speed * 10;
+            }
+            
+            // Make segments follow
+            for (let i = 1; i < worm.segments.length; i++) {
+                const segment = worm.segments[i];
+                const target = worm.segments[i - 1];
+                const dx = target.x - segment.x;
+                const dy = target.y - segment.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance > worm.segmentSize) {
+                    const moveRatio = (distance - worm.segmentSize) / distance;
+                    segment.x += dx * moveRatio * 0.5;
+                    segment.y += dy * moveRatio * 0.5;
+                }
+            }
+        }
+        
+        function updateBullets() {
+            bullets = bullets.filter(bullet => {
+                bullet.y -= bullet.speed;
+                return bullet.y > -10;
+            });
+        }
+        
+        function checkCollisions() {
+            // Check bullet-worm collisions
+            bullets.forEach((bullet, bulletIndex) => {
+                worm.segments.forEach((segment, segmentIndex) => {
+                    const dx = bullet.x - segment.x;
+                    const dy = bullet.y - segment.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (distance < worm.segmentSize) {
+                        // Hit worm segment
+                        worm.segments.splice(segmentIndex, 1);
+                        bullets.splice(bulletIndex, 1);
+                        score += 10;
+                        updateScore();
+                    }
+                });
+                
+                // Check bullet-mushroom collisions
+                mushrooms.forEach((mushroom, mushroomIndex) => {
+                    const dx = bullet.x - mushroom.x;
+                    const dy = bullet.y - mushroom.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (distance < mushroom.size) {
+                        mushroom.health--;
+                        bullets.splice(bulletIndex, 1);
+                        
+                        if (mushroom.health <= 0) {
+                            mushrooms.splice(mushroomIndex, 1);
+                            score += 50;
+                        } else {
+                            score += 5;
+                        }
+                        updateScore();
+                    }
+                });
+            });
+        }
+        
+        function checkWinCondition() {
+            if (worm.segments.length === 0) {
+                gameRunning = false;
+                gameOverText.textContent = 'YOU WIN!';
+                gameOverText.className = 'win-text';
+                finalScoreElement.textContent = score;
+                gameOverScreen.style.display = 'flex';
+            }
+        }
+        
+        function render() {
+            // Clear canvas with retro black
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+            
+            // Draw grid pattern for retro effect
+            ctx.strokeStyle = '#001100';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < canvasWidth; x += 20) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvasHeight);
+                ctx.stroke();
+            }
+            for (let y = 0; y < canvasHeight; y += 20) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvasWidth, y);
+                ctx.stroke();
+            }
+            
+            // Draw mushrooms
+            mushrooms.forEach(mushroom => {
+                drawMushroom(mushroom.x, mushroom.y, mushroom.size, mushroom.health, mushroom.maxHealth);
+            });
+            
+            // Draw worm
+            worm.segments.forEach((segment, index) => {
+                drawWormSegment(segment.x, segment.y, worm.segmentSize, index === 0);
+            });
+            
+            // Draw bullets
+            bullets.forEach(bullet => {
+                drawBullet(bullet.x, bullet.y);
+            });
+            
+            // Draw player
+            drawTriangle(player.x, player.y, player.size, player.color);
+        }
+        
+        function gameLoop() {
+            if (!gameRunning) return;
+            
+            updatePlayer();
+            updateWorm();
+            updateBullets();
+            checkCollisions();
+            checkWinCondition();
+            render();
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // Initialize
+        initGame();
+        render();
+    </script>
+</body>
+</html>

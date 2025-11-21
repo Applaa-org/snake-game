@@ -1,0 +1,22 @@
+[gd_scene load_steps=6 format=3 uid="uid://main_scene"]
+
+[ext_resource type="Script" path="res://scripts/Main.gd" id="1_main"]
+[ext_resource type="PackedScene" uid="uid://player_scene" path="res://scenes/Player.tscn" id="2_player"]
+[ext_resource type="PackedScene" uid="uid://worm_scene" path="res://scenes/Worm.tscn" id="3_worm"]
+[ext_resource type="PackedScene" uid="uid://mushroom_scene" path="res://scenes/Mushroom.tscn" id="4_mushroom"]
+[ext_resource type="PackedScene" uid="uid://bullet_scene" path="res://scenes/Bullet.tscn" id="5_bullet"]
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1_main")
+
+[node name="PlayerScene" type="Node" parent="."]
+scene = ExtResource("2_player")
+
+[node name="WormScene" type="Node" parent="."]
+scene = ExtResource("3_worm")
+
+[node name="MushroomScene" type="Node" parent="."]
+scene = ExtResource("4_mushroom")
+
+[node name="BulletScene" type="Node" parent="."]
+scene = ExtResource("5_bullet")

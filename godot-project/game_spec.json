@@ -1,0 +1,45 @@
+{
+  "game": {
+    "name": "snakegame2",
+    "type": "2D",
+    "description": "A top-down arcade shooter inspired by Centipede, featuring a triangle player shooting segmented worms with retro Nokia 3310 aesthetics and modern polish.",
+    "genre": "shooter",
+    "version": "1.0.0"
+  },
+  "settings": {
+    "window": {
+      "width": 800,
+      "height": 600,
+      "resizable": true,
+      "fullscreen": false
+    },
+    "physics": {
+      "enabled": true
+    },
+    "rendering": {}
+  },
+  "player": {
+    "type": "triangle",
+    "speed": 5,
+    "shootCooldown": 0.2,
+    "color": "#00ff00"
+  },
+  "worm": {
+    "segments": 12,
+    "speed": 2,
+    "segmentSize": 20,
+    "headColor": "#ff0000",
+    "bodyColor": "#ff6600"
+  },
+  "mushrooms": {
+    "count": 20,
+    "size": 25,
+    "color": "#00ff00",
+    "health": 4
+  },
+  "scoring": {
+    "wormSegment": 10,
+    "mushroomHit": 5,
+    "mushroomDestroy": 50
+  }
+}
